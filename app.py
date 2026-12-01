@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timezone
 
 from bson import ObjectId
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 from pymongo import DESCENDING, MongoClient, ReturnDocument
 from pymongo.errors import PyMongoError
 from werkzeug.exceptions import BadRequest, HTTPException, UnsupportedMediaType
@@ -87,7 +87,7 @@ def create_app(recipes_collection=None):
 
     @app.get("/")
     def index():
-        return jsonify(message="Recipe API is running.", recipes="/api/recipes")
+        return render_template("index.html")
 
     @app.post("/api/generate")
     def generate():

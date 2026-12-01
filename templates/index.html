@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Recipe Recommender</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <p class="eyebrow">YOUR KITCHEN COMPANION</p>
+      <h1>AI Recipe Recommender</h1>
+      <p>Make something delicious with what you have.</p>
+    </div>
+  </header>
+
+  <main class="shell">
+    <nav class="navigation" aria-label="Recipe views">
+      <button type="button" id="show-generate" aria-current="page">Generate Recipe</button>
+      <button type="button" id="show-saved">Saved Recipes</button>
+    </nav>
+
+    <section id="generate-view" aria-labelledby="generate-heading">
+      <div class="card">
+        <h2 id="generate-heading">What's in your kitchen?</h2>
+        <p>Enter up to 20 ingredients, one per line.</p>
+        <form id="generate-form" novalidate>
+          <label for="ingredient-input">Your ingredients</label>
+          <textarea id="ingredient-input" rows="6" placeholder="rice&#10;chicken&#10;soy sauce" aria-describedby="ingredient-help generate-message"></textarea>
+          <p id="ingredient-help" class="hint">Each ingredient can be up to 100 characters.</p>
+          <button type="submit" id="generate-button">Generate Recipe</button>
+        </form>
+        <p id="generate-message" class="message" role="status" aria-live="polite"></p>
+      </div>
+
+      <article id="generated-recipe" class="card recipe" hidden>
+        <p class="eyebrow">YOUR GENERATED RECIPE</p>
+        <div id="generated-content"></div>
+        <button type="button" id="save-button">Save Recipe</button>
+        <p id="save-message" class="message" role="status" aria-live="polite"></p>
+      </article>
+    </section>
+
+    <section id="saved-view" aria-labelledby="saved-heading" hidden>
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <h2 id="saved-heading">Saved recipes</h2>
+            <p>Your collection, ready when you are.</p>
+          </div>
+          <button type="button" id="refresh-button" class="secondary">Refresh</button>
+        </div>
+        <p id="list-message" class="message" role="status" aria-live="polite"></p>
+        <ul id="recipe-list" class="recipe-list"></ul>
+        <div id="pagination" class="pagination" hidden>
+          <button type="button" id="previous-button" class="secondary">Previous</button>
+          <span id="page-label"></span>
+          <button type="button" id="next-button" class="secondary">Next</button>
+        </div>
+      </div>
+      <article id="recipe-detail" class="card recipe" hidden>
+        <p class="eyebrow">SAVED RECIPE</p>
+        <div id="detail-content"></div>
+        <div class="actions">
+          <button type="button" id="favorite-button" class="secondary"></button>
+          <button type="button" id="delete-button" class="danger">Delete Recipe</button>
+        </div>
+        <p id="detail-message" class="message" role="status" aria-live="polite"></p>
+      </article>
+      <p id="detail-loading" class="message" role="status" aria-live="polite"></p>
+    </section>
+    <p class="safety">AI recipes can be inaccurate. Check allergens, ingredient suitability, and safe cooking temperatures independently.</p>
+  </main>
+</body>
+</html>
