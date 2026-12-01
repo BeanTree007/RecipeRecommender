@@ -7,6 +7,8 @@ from pymongo import DESCENDING, MongoClient, ReturnDocument
 from pymongo.errors import PyMongoError
 from werkzeug.exceptions import BadRequest, HTTPException, UnsupportedMediaType
 
+import recipe_generator
+
 
 class ValidationError(ValueError):
     pass
@@ -47,13 +49,18 @@ def create_app(recipes_collection=None):
             raise ValidationError("Request body must be a JSON object.")
         return data
 
-    def string_list(data, field):
+    def string_list(data, field, max_length=500):
         value = data.get(field)
         if not isinstance(value, list) or not 1 <= len(value) <= 20:
             raise ValidationError(f"{field} must contain between 1 and 20 items.")
-        if any(not isinstance(item, str) or not 1 <= len(item.strip()) <= 500 for item in value):
-            raise ValidationError(f"Each item in {field} must be 1 to 500 characters.")
+        if any(not isinstance(item, str) or not 1 <= len(item.strip()) <= max_length for item in value):
+            raise ValidationError(f"Each item in {field} must be 1 to {max_length} characters.")
         return [item.strip() for item in value]
+
+    def recipe_title(value):
+        if not isinstance(value, str) or not 1 <= len(value.strip()) <= 200:
+            raise ValidationError("title must be 1 to 200 characters.")
+        return value.strip()
 
     def recipe_id(value):
         if not ObjectId.is_valid(value):
@@ -82,18 +89,42 @@ def create_app(recipes_collection=None):
     def index():
         return jsonify(message="Recipe API is running.", recipes="/api/recipes")
 
+    @app.post("/api/generate")
+    def generate():
+        data = json_object()
+        if set(data) != {"ingredients"}:
+            raise ValidationError("Provide ingredients only.")
+        ingredients = string_list(data, "ingredients", max_length=100)
+        try:
+            generated = recipe_generator.generate_recipe(ingredients)
+            if not isinstance(generated, dict) or set(generated) != {
+                "title", "ingredients", "instructions"
+            }:
+                raise ValidationError("Invalid generated recipe fields.")
+            recipe = {
+                "title": recipe_title(generated["title"]),
+                "input_ingredients": ingredients,
+                "ingredients": string_list(generated, "ingredients"),
+                "instructions": string_list(generated, "instructions"),
+            }
+        except ValidationError:
+            app.logger.warning("Recipe generation returned invalid recipe fields.")
+            return error("invalid_ai_response", "Recipe generation returned an invalid response.", 502)
+        except recipe_generator.GenerationError as exc:
+            app.logger.warning("Recipe generation failed (%s).", exc.code)
+            return error(exc.code, exc.message, exc.status)
+        return jsonify(recipe)
+
     @app.post("/api/recipes")
     def create_recipe():
         data = json_object()
         if set(data) != {"title", "input_ingredients", "ingredients", "instructions"}:
             raise ValidationError("Provide title, input_ingredients, ingredients, and instructions only.")
-        title = data["title"]
-        if not isinstance(title, str) or not 1 <= len(title.strip()) <= 200:
-            raise ValidationError("title must be 1 to 200 characters.")
+        title = recipe_title(data["title"])
         created_at = datetime.now(timezone.utc)
         created_at = created_at.replace(microsecond=created_at.microsecond // 1000 * 1000)
         recipe = {
-            "title": title.strip(),
+            "title": title,
             "input_ingredients": string_list(data, "input_ingredients"),
             "ingredients": string_list(data, "ingredients"),
             "instructions": string_list(data, "instructions"),
